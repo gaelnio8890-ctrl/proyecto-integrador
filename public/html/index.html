@@ -24,63 +24,7 @@
     </form>
 
     <p id="mensaje" role="status"></p>
-
-    <section class="demo-box" aria-label="Cuentas de prueba">
-      <p class="demo-title">Cuentas de prueba (clave = Sociol123) — haz clic para llenar:</p>
-      <div class="demo-list">
-        <div
-          class="demo-item"
-          role="button"
-          tabindex="0"
-          data-correo="Asosiado01@asociacion.mx"
-          data-clave="Sociol123"
-        >
-          <strong>S-01 · Asosiado01</strong>
-          <code>Asosiado01@asociacion.mx</code>
-        </div>
-
-        <div
-          class="demo-item"
-          role="button"
-          tabindex="0"
-          data-correo="Asosiado02@asociacion.mx"
-          data-clave="Sociol123"
-        >
-          <strong>S-02 · Asosiado02</strong>
-          <code>Asosiado02@asociacion.mx</code>
-        </div>
-      </div>
-    </section>
   </main>
-
-  <script>
-    (function () {
-      const form = document.getElementById('login');
-      const items = Array.from(document.querySelectorAll('.demo-item'));
-
-      function seleccionarCuenta(item) {
-        const correoInput = form.querySelector('input[name="correo"]');
-        const passInput = form.querySelector('input[name="password"]');
-
-        if (correoInput && passInput) {
-          correoInput.value = item.dataset.correo || '';
-          passInput.value = item.dataset.clave || '';
-        }
-
-        items.forEach(el => el.classList.toggle('selected', el === item));
-      }
-
-      items.forEach(item => {
-        item.addEventListener('click', () => seleccionarCuenta(item));
-        item.addEventListener('keydown', e => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            seleccionarCuenta(item);
-          }
-        });
-      });
-    })();
-  </script>
   <script src="/js/comun.js"></script>
   <script src="/js/login.js"></script>
 </body>
