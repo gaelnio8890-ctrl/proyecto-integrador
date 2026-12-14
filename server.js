@@ -122,8 +122,26 @@ app.post('/api/miembros/:socio/estado', admin, h(async (req, res) => {
   res.json({ mensaje: `Socio ${r[0].numero_socio} ${estadoTexto}` });
 }));
 
-app.get('/api/cargos', admin, h(async (req, res) => res.json(await q(
-  'SELECT c.id_cargo id, u.numero_socio socio, u.nombre_completo miembro, c.concepto, c.monto_total total, c.saldo_pendiente pendiente, c.fecha_vencimiento::text vencimiento, c.estatus FROM cargos c JOIN usuarios u USING(id_usuario) ORDER BY c.id_cargo DESC'))));
+app.get('/api/cargos', admin, h(async (req, res) => res.json(await q(`
+  SELECT
+    c.id_cargo id,
+    u.numero_socio socio,
+    u.nombre_completo miembro,
+    c.concepto,
+    COALESCE(LPAD(c.periodo_mes::text, 2, '0') || '/' || c.periodo_anio::text, 'Extraordinario') periodo,
+    c.monto_total total,
+    c.saldo_pendiente pendiente,
+    c.fecha_emision::text emision,
+    c.fecha_vencimiento::text vencimiento,
+    c.estatus
+  FROM cargos c
+  JOIN usuarios u USING(id_usuario)
+  ORDER BY
+    COALESCE(c.periodo_anio, EXTRACT(YEAR FROM c.fecha_emision)::int) DESC,
+    COALESCE(c.periodo_mes, EXTRACT(MONTH FROM c.fecha_emision)::int) DESC,
+    u.numero_socio ASC,
+    c.id_cargo DESC
+`))));
 
 // Cuotas del mes (sin duplicar) para todos los miembros activos
 app.post('/api/cuotas', admin, h(async (req, res) => {
