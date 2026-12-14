@@ -10,10 +10,11 @@
   --line: #3b3633;
   --line-strong: #52494a;
 
-  --copper: #a45c38;
-  --copper-light: #c47a50;
-  --copper-dark: #7e4527;
-  --copper-soft: rgba(196, 122, 80, 0.14);
+  /* Paleta financiera azul (en lugar de los tonos cobrizos/naranjas anteriores) */
+  --copper: #1d4ed8;
+  --copper-light: #3b82f6;
+  --copper-dark: #1e3a8a;
+  --copper-soft: rgba(59, 130, 246, 0.16);
 
   --text-main: #f4eee9;
   --text-secondary: #d3c9c2;
@@ -33,7 +34,7 @@
   --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 
   --shadow-card: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
-  --shadow-btn: 0 10px 22px -8px rgba(164, 92, 56, 0.55);
+  --shadow-btn: 0 10px 22px -8px rgba(29, 78, 216, 0.55);
 }
 
 *,
@@ -56,7 +57,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Líneas cobre decorativas en los bordes, como en el diseño de referencia */
+/* Líneas azules decorativas en los bordes sobre fondo café oscuro */
 body::before,
 body::after {
   content: "";
@@ -64,7 +65,7 @@ body::after {
   z-index: -1;
   width: 420px;
   height: 420px;
-  border: 1px solid rgba(196, 122, 80, 0.35);
+  border: 1px solid rgba(59, 130, 246, 0.32);
   border-radius: 40px;
   transform: rotate(45deg);
   pointer-events: none;
@@ -73,7 +74,7 @@ body::after {
 body::before {
   top: 120px;
   left: -330px;
-  box-shadow: 26px 26px 0 -25px rgba(196, 122, 80, 0.25), 52px 52px 0 -51px rgba(196, 122, 80, 0.18);
+  box-shadow: 26px 26px 0 -25px rgba(59, 130, 246, 0.22), 52px 52px 0 -51px rgba(59, 130, 246, 0.16);
 }
 
 body::after {
@@ -280,7 +281,7 @@ header:has(+ .tabs-nav) {
   letter-spacing: 0.04em;
 }
 
-/* Tarjetas de indicadores: la que importa va en cobre, como las del programa de lealtad */
+/* Tarjetas de indicadores: la destacada resalta en azul financiero */
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
@@ -323,7 +324,7 @@ header:has(+ .tabs-nav) {
 }
 
 .stat.destacado span {
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.88);
 }
 
 .stat.destacado strong,
@@ -370,7 +371,7 @@ select:focus {
   outline: none;
   background: var(--field-hover);
   border-color: var(--copper-light);
-  box-shadow: 0 0 0 3px rgba(196, 122, 80, 0.28);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.28);
 }
 
 button {
@@ -592,7 +593,7 @@ form:has(.campo) {
 }
 
 .cuadro-fila.destacado .cuadro-texto span {
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.88);
 }
 
 .cuadro-fila.destacado b,

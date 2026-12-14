@@ -4,18 +4,19 @@ Select * from pagos;
 Select * from detalle_pagos;
 Select * from egresos;
 
-DROP VIEW IF EXISTS saldos;
-DROP TABLE IF EXISTS cortes_caja, detalle_pagos, pagos, egresos, cargos,
-  movimientos, productos, categorias, usuarios, roles CASCADE;
+
+DROP TABLE IF EXISTS detalle_pagos, pagos, egresos, cargos, usuarios CASCADE;
+DROP FUNCTION IF EXISTS calcular_cargo(), aplicar_abono(), bloquear_cambios() CASCADE;
+
 
 CREATE TABLE usuarios (
   id_usuario SERIAL PRIMARY KEY,
-  numero_socio VARCHAR(20) UNIQUE,
+  numero_socio VARCHAR(20) UNIQUE CHECK (numero_socio ~ '^S-[0-9]{2,}$'),
   nombre_completo VARCHAR(120) NOT NULL,
   correo VARCHAR(100) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   rol VARCHAR(10) NOT NULL DEFAULT 'MIEMBRO' CHECK (rol IN ('ADMIN','MIEMBRO')),
-  cuota_mensual_base DECIMAL(10,2) DEFAULT 0.00,
+  cuota_mensual_base DECIMAL(10,2) DEFAULT 0.00 CHECK (cuota_mensual_base >= 0),
   activo BOOLEAN DEFAULT TRUE,
   fecha_registro TIMESTAMP DEFAULT NOW()
 );
@@ -62,8 +63,14 @@ CREATE TABLE egresos (
   comprobante_ref VARCHAR(100)
 );
 
--- Calcula saldo y estatus del cargo
-CREATE OR REPLACE FUNCTION calcular_cargo() RETURNS trigger AS $$
+-- para las consultas del corte de caja
+CREATE INDEX idx_pagos_fecha ON pagos (fecha_pago);
+CREATE INDEX idx_egresos_fecha ON egresos (fecha_egreso);
+CREATE INDEX idx_cargos_usuario ON cargos (id_usuario);
+
+
+-- el triggers para calcular saldo pendiente y estatus del cargo
+CREATE FUNCTION calcular_cargo() RETURNS trigger AS $$
 BEGIN
   NEW.saldo_pendiente := NEW.monto_total - NEW.monto_pagado;
   NEW.estatus := CASE
@@ -76,8 +83,8 @@ END $$ LANGUAGE plpgsql;
 CREATE TRIGGER tr_cargo BEFORE INSERT OR UPDATE ON cargos
 FOR EACH ROW EXECUTE FUNCTION calcular_cargo();
 
--- Suma cada abono a su cargo
-CREATE OR REPLACE FUNCTION aplicar_abono() RETURNS trigger AS $$
+--triggers para suma cada abono a su cargo y verifica que el cargo sea del miembro que paga
+CREATE FUNCTION aplicar_abono() RETURNS trigger AS $$
 BEGIN
   UPDATE cargos SET monto_pagado = monto_pagado + NEW.monto_abonado
   WHERE id_cargo = NEW.id_cargo
@@ -91,7 +98,52 @@ END $$ LANGUAGE plpgsql;
 CREATE TRIGGER tr_abono AFTER INSERT ON detalle_pagos
 FOR EACH ROW EXECUTE FUNCTION aplicar_abono();
 
+-- triggers para los abonos que no se pueden modificar ni borrar
+CREATE FUNCTION bloquear_cambios() RETURNS trigger AS $$
+BEGIN
+  RAISE EXCEPTION 'Los pagos registrados son inalterables (tabla %)', TG_TABLE_NAME;
+END $$ LANGUAGE plpgsql;
 
+CREATE TRIGGER tr_pagos_inmutables BEFORE UPDATE OR DELETE ON pagos
+FOR EACH ROW EXECUTE FUNCTION bloquear_cambios();
+
+CREATE TRIGGER tr_detalle_inmutable BEFORE UPDATE OR DELETE ON detalle_pagos
+FOR EACH ROW EXECUTE FUNCTION bloquear_cambios();
+
+-- seeders
+INSERT INTO usuarios (numero_socio, nombre_completo, correo, password_hash, rol, cuota_mensual_base) VALUES
+  (NULL,   'Administrador',  'admin@correo.com',         '$2b$10$yTxLB9lkrKobiCHgj20km.jvK5aCOwhxWgFkl.7qMWzROvNs7Klii',  'ADMIN',   0),
+  ('S-01', 'Asosiado01',     'Asosiado01@asociacion.mx', '$2b$10$ICdRg9gswHXJFPh4zxZaHOz3fhh2rS/aS9SgIJFMzfzZ85im62vN6', 'MIEMBRO', 500),
+  ('S-02', 'Asosiado02',     'Asosiado02@asociacion.mx', '$2b$10$ICdRg9gswHXJFPh4zxZaHOz3fhh2rS/aS9SgIJFMzfzZ85im62vN6',  'MIEMBRO', 300),
+  ('S-03', 'Asociado Tres',  'Asosiado03@asociacion.mx', '$2b$10$ICdRg9gswHXJFPh4zxZaHOz3fhh2rS/aS9SgIJFMzfzZ85im62vN6', 'MIEMBRO', 400);
+
+INSERT INTO cargos (id_usuario, tipo_cargo, concepto, periodo_mes, periodo_anio, monto_total, fecha_emision, fecha_vencimiento) VALUES
+  (2, 'CUOTA_MENSUAL',  'Cuota 11/2026',      11,   2026, 500, '2026-11-01', '2026-11-30'),  -- S-01
+  (3, 'CUOTA_MENSUAL',  'Cuota 11/2026',      11,   2026, 300, '2026-11-01', '2026-11-30'),  -- S-02
+  (2, 'CUOTA_MENSUAL',  'Cuota 12/2026',      12,   2026, 500, '2026-12-01', '2026-12-31'),  -- S-01
+  (3, 'CUOTA_MENSUAL',  'Cuota 12/2026',      12,   2026, 300, '2026-12-01', '2026-12-31'),  -- S-02
+  (2, 'EXTRAORDINARIO', 'Cooperación posada', NULL, NULL, 600, '2026-12-05', '2026-12-20');  -- S-01
+
+INSERT INTO pagos (id_usuario, registrado_por, fecha_pago, monto_total_recibido, metodo_pago, referencia) VALUES
+  (2, 1, '2026-11-05 10:00', 500, 'EFECTIVO',      'Recibo 0001'),
+  (3, 1, '2026-11-10 11:00', 150, 'TRANSFERENCIA', 'Rastreo 20261110A'),
+  (3, 1, '2026-12-03 09:30', 150, 'EFECTIVO',      'Recibo 0002'),    
+  (2, 1, '2026-12-08 10:00', 200, 'TRANSFERENCIA', 'Rastreo 20261208B');
+
+-- pago a su cargo
+INSERT INTO detalle_pagos (id_pago, id_cargo, monto_abonado) VALUES
+  (1, 1, 500),
+  (2, 2, 150),
+  (3, 2, 150),
+  (4, 3, 200);
+
+-- gastos operativos
+INSERT INTO egresos (registrado_por, concepto, categoria, monto, fecha_egreso, comprobante_ref) VALUES
+  (1, 'Pago de luz del salón', 'Servicios', 200, '2026-11-15 09:00', 'Factura A-101'),
+  (1, 'Decoración de posada',  'Eventos',   250, '2026-12-09 18:00', 'Factura B-220');
+
+
+-- verificacion
 WITH f AS (SELECT DATE '2026-12-01' AS x, DATE '2026-12-31' AS y),
 t AS (
   SELECT
@@ -103,7 +155,8 @@ t AS (
       WHERE DATE(fecha_egreso) BETWEEN f.x AND f.y) AS egresos
   FROM f
 )
-SELECT *, saldo_inicial + ingresos - egresos AS saldo_final,
+SELECT saldo_inicial, ingresos, egresos,
+  saldo_inicial + ingresos - egresos AS saldo_final,
   (SELECT COALESCE(SUM(monto_total_recibido),0) FROM pagos)
   - (SELECT COALESCE(SUM(monto),0) FROM egresos) AS fondo_disponible
 FROM t;
