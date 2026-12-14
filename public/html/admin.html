@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel del administrador</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Panel del administrador</h1>
+      <p class="header-sub">Control Financiero de Asociación</p>
+    </div>
+    <div class="header-actions">
+      <span id="usuario"></span>
+      <button id="salir" type="button">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <nav class="tabs-nav" role="tablist" aria-label="Apartados de administración">
+    <button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="sec-fondo" data-tab="sec-fondo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v11H3V7zm2 2v7h14V9H5zm7 1.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/></svg>
+      <span>Fondo</span>
+    </button>
+
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="sec-miembros" data-tab="sec-miembros">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm-8 1a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm8 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4zm-8 1c-.29 0-.62.02-.97.05C4.86 15.27 2 16.32 2 18v2h4v-2c0-1.18.78-2.22 2-3z"/></svg>
+      <span>Miembros</span>
+    </button>
+
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="sec-cargos" data-tab="sec-cargos">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6V2zm8 1.5V8h4.5L14 3.5zM8 11h8v2H8v-2zm0 4h8v2H8v-2z"/></svg>
+      <span>Cargos y cuotas</span>
+    </button>
+
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="sec-pagos" data-tab="sec-pagos">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14.93V18h-2v-1.07A3.49 3.49 0 0 1 8.5 14h2a1.5 1.5 0 0 0 3 0c0-.76-.66-1.15-2.08-1.5C9.41 12 8 11.2 8 9.25A3.24 3.24 0 0 1 11 6.07V5h2v1.07A3.28 3.28 0 0 1 15.5 9h-2a1.33 1.33 0 0 0-2.66 0c0 .68.62 1.03 2 1.38C14.87 10.9 16 11.73 16 13.75a3.29 3.29 0 0 1-3 3.18z"/></svg>
+      <span>Registrar abono</span>
+    </button>
+
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="sec-egresos" data-tab="sec-egresos">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v3H4V4zm0 5h16v11H4V9zm8 2-4 4h3v3h2v-3h3l-4-4z"/></svg>
+      <span>Egresos</span>
+    </button>
+
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="sec-corte" data-tab="sec-corte">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18H4V3zm2 2v14h12V5H6zm2 8h2v4H8v-4zm3-4h2v8h-2V9zm3 2h2v6h-2v-6z"/></svg>
+      <span>Corte de caja</span>
+    </button>
+  </nav>
+
+  <p id="mensaje" role="status"></p>
+
+  <main>
+    <section id="sec-fondo" class="panel-section" role="tabpanel">
+      <h2>Fondo</h2>
+      <div id="resumen"></div>
+    </section>
+
+    <section id="sec-miembros" class="panel-section" role="tabpanel" hidden>
+      <h2>Nuevo miembro</h2>
+      <form data-api="miembros" autocomplete="off">
+        <input name="socio" placeholder="Socio (ej. S-07)" pattern="[Ss]-[0-9]{2,}" title="Formato: la letra S, un guion y el número. Ejemplo: S-07" maxlength="20" required>
+        <input name="nombre" placeholder="Nombre completo" required>
+        <input name="correo" type="email" placeholder="Correo" autocomplete="off" required>
+        <input name="password" type="password" placeholder="Contraseña (8 o más)" autocomplete="new-password" required>
+        <input name="cuota" type="number" step="0.01" min="0" placeholder="Cuota mensual" required>
+        <button type="submit">Registrar</button>
+      </form>
+      <p id="aviso-socio" class="msg-error" role="alert" hidden></p>
+
+      <h3>Listado de miembros</h3>
+      <div id="miembros"></div>
+
+      <h3>Editar miembro (deje vacío lo que no cambia)</h3>
+      <form data-api="miembros/editar" autocomplete="off">
+        <input name="socio" placeholder="Socio (ej. S-07)" pattern="[Ss]-[0-9]{2,}" title="Formato: la letra S, un guion y el número. Ejemplo: S-07" maxlength="20" required>
+        <input name="nombre" placeholder="Nuevo nombre">
+        <input name="correo" type="email" placeholder="Nuevo correo" autocomplete="off">
+        <input name="cuota" type="number" step="0.01" min="0" placeholder="Nueva cuota">
+        <button type="submit">Guardar cambios</button>
+      </form>
+
+      <h3>Cambiar estado de miembro</h3>
+      <form id="estado">
+        <input name="socio" type="text" placeholder="Socio (ej. S-07)" pattern="[Ss]-[0-9]{2,}" title="Formato: la letra S, un guion y el número. Ejemplo: S-07" maxlength="20" required>
+        <button type="submit">Activar / desactivar</button>
+      </form>
+    </section>
+
+    <section id="sec-cargos" class="panel-section" role="tabpanel" hidden>
+      <h2>Generar cuotas del mes</h2>
+      <form data-api="cuotas">
+        <input name="mes" type="number" min="1" max="12" placeholder="Mes" required>
+        <input name="anio" type="number" min="2000" placeholder="Año" required>
+        <button type="submit">Generar</button>
+      </form>
+
+      <h2>Cargo extraordinario</h2>
+      <form data-api="extraordinarios">
+        <input name="id_usuario" type="number" placeholder="ID miembro (vacío = todos)">
+        <input name="concepto" placeholder="Concepto" required>
+        <input name="monto" type="number" step="0.01" min="0.01" placeholder="Monto" required>
+        <label class="campo">Fecha límite de pago <small>(opcional)</small>
+          <input name="vencimiento" type="date">
+        </label>
+        <button type="submit">Crear cargo</button>
+      </form>
+
+      <h3>Cargos registrados</h3>
+      <div id="cargos"></div>
+    </section>
+
+    <section id="sec-pagos" class="panel-section" role="tabpanel" hidden>
+      <h2>Registrar abono</h2>
+      <form data-api="pagos">
+        <input name="id_cargo" type="number" placeholder="ID del cargo" required>
+        <input name="monto" type="number" step="0.01" min="0.01" placeholder="Monto" required>
+        <select name="metodo">
+          <option>EFECTIVO</option>
+          <option>TRANSFERENCIA</option>
+          <option>TARJETA</option>
+        </select>
+        <label class="campo">Referencia <small>(opcional)</small>
+          <input name="referencia" maxlength="80" placeholder="Recibo o clave de rastreo" title="Número de recibo, clave de rastreo de la transferencia o número de autorización de la tarjeta">
+        </label>
+        <button type="submit">Abonar</button>
+      </form>
+    </section>
+
+    <section id="sec-egresos" class="panel-section" role="tabpanel" hidden>
+      <h2>Registrar egreso</h2>
+      <form data-api="egresos">
+        <input name="concepto" placeholder="Concepto" required>
+        <input name="categoria" placeholder="Categoría" required>
+        <input name="monto" type="number" step="0.01" min="0.01" placeholder="Monto" required>
+        <input name="comprobante" placeholder="Comprobante">
+        <input name="fecha" type="datetime-local" aria-label="Fecha del egreso" required>
+        <button type="submit">Guardar egreso</button>
+      </form>
+    </section>
+
+    <section id="sec-corte" class="panel-section" role="tabpanel" hidden>
+      <h2>Corte de caja</h2>
+      <form id="corte">
+        <label class="campo">Fecha de inicio
+          <input name="inicio" type="date" required>
+        </label>
+        <label class="campo">Fecha final
+          <input name="fin" type="date" required>
+        </label>
+        <button type="submit">Consultar</button>
+      </form>
+
+      <div id="resultadoCorte" hidden>
+        <p id="periodo" class="periodo"></p>
+        <h3>Totales</h3>
+        <div id="totales"></div>
+        <h3>Ingresos por miembro</h3>
+        <div id="porMiembro"></div>
+        <h3>Ingresos por concepto</h3>
+        <div id="porConcepto"></div>
+        <h3>Ingresos por método de pago</h3>
+        <div id="porMetodo"></div>
+        <h3>Movimientos</h3>
+        <div id="movimientos"></div>
+        <div class="export-actions">
+          <button id="pdf" type="button" hidden>Exportar PDF</button>
+          <button id="csv" type="button" hidden>Exportar CSV</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const tabs = Array.from(document.querySelectorAll('.tab-btn'));
+      const panels = Array.from(document.querySelectorAll('.panel-section'));
+
+      function activarTab(btn) {
+        const targetId = btn.dataset.tab;
+        tabs.forEach(t => {
+          const isSelected = t === btn;
+          t.classList.toggle('active', isSelected);
+          t.setAttribute('aria-selected', String(isSelected));
+          t.tabIndex = isSelected ? 0 : -1;
+        });
+        panels.forEach(p => {
+          p.hidden = p.id !== targetId;
+        });
+      }
+
+      tabs.forEach((btn, idx) => {
+        btn.tabIndex = idx === 0 ? 0 : -1;
+        btn.addEventListener('click', () => activarTab(btn));
+        btn.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            activarTab(btn);
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            const next = tabs[(idx + 1) % tabs.length];
+            next.focus();
+            activarTab(next);
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const prev = tabs[(idx - 1 + tabs.length) % tabs.length];
+            prev.focus();
+            activarTab(prev);
+          }
+        });
+      });
+    })();
+  </script>
+  <script src="/js/comun.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

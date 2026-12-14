@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mi cuenta</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header>
+    <h1>Mi estado de cuenta</h1>
+    <div class="header-actions">
+      <span id="usuario"></span>
+      <button id="salir" type="button">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <p id="mensaje" role="status"></p>
+
+  <main>
+    <section class="card">
+      <h2>Resumen de cuenta</h2>
+      <div id="total"></div>
+    </section>
+
+    <section class="card">
+      <h2>Mis cargos</h2>
+      <div id="misCargos"></div>
+    </section>
+
+    <section class="card">
+      <h2>Mis abonos</h2>
+      <div id="misAbonos"></div>
+    </section>
+  </main>
+
+  <script src="/js/comun.js"></script>
+  <script src="/js/miembro.js"></script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Control Financiero de Asociación</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main class="login">
+    <h1>Control Financiero de Asociación</h1>
+    <p class="login-subtitle">
+      Plataforma para la administración transparente de cuotas, abonos, egresos y estados de cuenta de los socios.
+    </p>
+
+    <form id="login">
+      <label>Correo
+        <input name="correo" type="email" autocomplete="email" placeholder="ejemplo@correo.com" required>
+      </label>
+      <label>Contraseña
+        <input name="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
+      </label>
+      <button type="submit">Iniciar sesión</button>
+    </form>
+
+    <p id="mensaje" role="status"></p>
+
+    <section class="demo-box" aria-label="Cuentas de prueba">
+      <p class="demo-title">Cuentas de prueba (clave = Sociol123) — haz clic para llenar:</p>
+      <div class="demo-list">
+        <div
+          class="demo-item"
+          role="button"
+          tabindex="0"
+          data-correo="Asosiado01@asociacion.mx"
+          data-clave="Sociol123"
+        >
+          <strong>S-01 · Asosiado01</strong>
+          <code>Asosiado01@asociacion.mx</code>
+        </div>
+
+        <div
+          class="demo-item"
+          role="button"
+          tabindex="0"
+          data-correo="Asosiado02@asociacion.mx"
+          data-clave="Sociol123"
+        >
+          <strong>S-02 · Asosiado02</strong>
+          <code>Asosiado02@asociacion.mx</code>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const form = document.getElementById('login');
+      const items = Array.from(document.querySelectorAll('.demo-item'));
+
+      function seleccionarCuenta(item) {
+        const correoInput = form.querySelector('input[name="correo"]');
+        const passInput = form.querySelector('input[name="password"]');
+
+        if (correoInput && passInput) {
+          correoInput.value = item.dataset.correo || '';
+          passInput.value = item.dataset.clave || '';
+        }
+
+        items.forEach(el => el.classList.toggle('selected', el === item));
+      }
+
+      items.forEach(item => {
+        item.addEventListener('click', () => seleccionarCuenta(item));
+        item.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            seleccionarCuenta(item);
+          }
+        });
+      });
+    })();
+  </script>
+  <script src="/js/comun.js"></script>
+  <script src="/js/login.js"></script>
+</body>
+</html>
