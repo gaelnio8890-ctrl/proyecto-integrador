@@ -1,14 +1,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;600;700&display=swap');
 
 :root {
-  --bg: #1b1918;
-  --bg-deep: #141211;
-  --card: #262322;
-  --card-2: #2d2928;
-  --field: #322e2c;
-  --field-hover: #3a3532;
-  --line: #3b3633;
-  --line-strong: #52494a;
+  --bg: #362c27;
+  --bg-deep: #29211d;
+  --card: #463932;
+  --card-2: #52433b;
+  --field: #5c4b42;
+  --field-hover: #69564c;
+  --line: #6b584e;
+  --line-strong: #856e62;
 
   /* Paleta financiera azul (en lugar de los tonos cobrizos/naranjas anteriores) */
   --copper: #1d4ed8;
