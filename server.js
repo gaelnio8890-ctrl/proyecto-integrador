@@ -214,178 +214,65 @@ app.get('/api/corte', admin, h(async (req, res) => {
   res.json(await obtenerCorte(req.query.inicio, req.query.fin));
 }));
 
-// Exportación directa en PDF desde el backend (capa de negocio / reportes)
+// Exportación directa en PDF desde el backend (reporte sencillo)
 app.get('/api/corte/pdf', admin, h(async (req, res) => {
   const { inicio, fin } = req.query;
   const datos = await obtenerCorte(inicio, fin);
   const t = datos.totales[0];
 
   const mxn = v => Number(v || 0).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
-  const fmtFecha = d => String(d).split('-').reverse().join('/');
+  const fmtFecha = d => String(d).slice(0, 10).split('-').reverse().join('/');
 
-  const doc = new PDFDocument({ size: 'LETTER', margin: 42 });
+  const doc = new PDFDocument({ size: 'LETTER', margin: 50 });
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="corte_de_caja_${inicio}_a_${fin}.pdf"`);
   doc.pipe(res);
 
-  const anchoPagina = doc.page.width - 84;
-  const x0 = 42;
+  doc.font('Helvetica-Bold').fontSize(16).text('Corte de caja');
+  doc.font('Helvetica').fontSize(10)
+    .text(`Periodo: ${fmtFecha(inicio)} al ${fmtFecha(fin)}`)
+    .moveDown();
 
-  // Encabezado
-  doc.rect(x0, 38, anchoPagina, 56).fill('#0e1c57');
-  doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(16)
-    .text('CORTE DE CAJA', x0 + 16, 48);
-  doc.font('Helvetica').fontSize(9.5).fillColor('#c5d5f8')
-    .text(`Control Financiero de Asociación  |  Periodo: ${fmtFecha(inicio)} al ${fmtFecha(fin)}`, x0 + 16, 70);
-  doc.fontSize(8.5).fillColor('#e2e8f0')
-    .text(`Emitido por: ${req.user.nombre}  (${new Date().toLocaleString('es-MX')})`, x0 + 16, 70, {
-      width: anchoPagina - 32,
-      align: 'right'
-    });
+  let y = doc.y;
+  const linea = (etiqueta, valor, negrita = false) => {
+    doc.font(negrita ? 'Helvetica-Bold' : 'Helvetica').fontSize(11)
+      .text(etiqueta, 50, y)
+      .text(mxn(valor), 200, y, { width: 100, align: 'right' });
+    y += 17;
+  };
+  linea('Saldo inicial', t.inicial);
+  linea('Ingresos', t.ingresos);
+  linea('Egresos', t.egresos);
+  linea('Saldo final', t.final, true);
 
-  // Tarjetas de resumen (5 columnas)
-  let y = 108;
-  const bloques = [
-    { etiqueta: 'SALDO INICIAL', valor: mxn(t.inicial), dest: false },
-    { etiqueta: 'INGRESOS', valor: mxn(t.ingresos), dest: false },
-    { etiqueta: 'EGRESOS', valor: mxn(t.egresos), dest: false },
-    { etiqueta: 'FLUJO NETO', valor: mxn(t.flujo), dest: false },
-    { etiqueta: 'SALDO FINAL', valor: mxn(t.final), dest: true }
-  ];
-  const gap = 8;
-  const wCaja = (anchoPagina - gap * 4) / 5;
+  y += 18;
+  doc.font('Helvetica-Bold').fontSize(12).text('Movimientos', 50, y);
+  y += 20;
 
-  bloques.forEach((b, i) => {
-    const bx = x0 + i * (wCaja + gap);
-    doc.roundedRect(bx, y, wCaja, 46, 6)
-      .fillAndStroke(b.dest ? '#2563eb' : '#f5f8fe', b.dest ? '#2563eb' : '#cbd8f0');
-    doc.fillColor(b.dest ? '#dbeafe' : '#64748b').font('Helvetica-Bold').fontSize(7)
-      .text(b.etiqueta, bx + 8, y + 9, { width: wCaja - 16 });
-    doc.fillColor(b.dest ? '#ffffff' : '#09123a').font('Helvetica-Bold').fontSize(10.5)
-      .text(b.valor, bx + 8, y + 22, { width: wCaja - 16 });
-  });
-
-  y += 62;
-
-  const saltoSiNecesario = alto => {
-    if (y + alto > doc.page.height - 50) {
+  // Columnas: [posición x, ancho, alineación]
+  const columnas = [[50, 70], [125, 55], [185, 290], [482, 80, 'right']];
+  const fila = (valores, negrita = false) => {
+    if (y > doc.page.height - 80) {
       doc.addPage();
-      y = 42;
+      y = 50;
     }
+    doc.font(negrita ? 'Helvetica-Bold' : 'Helvetica').fontSize(9);
+    valores.forEach((v, i) => {
+      const [x, width, align = 'left'] = columnas[i];
+      doc.text(String(v), x, y, { width, align, height: 11, ellipsis: true });
+    });
+    y += 16;
   };
 
-  const dibujarTabla = (titulo, columnas, filas, filaTotal = null) => {
-    saltoSiNecesario(48);
-    doc.fillColor('#0e1c57').font('Helvetica-Bold').fontSize(10.5).text(titulo.toUpperCase(), x0, y);
-    y += 15;
-
-    if (!filas.length) {
-      doc.fillColor('#64748b').font('Helvetica-Oblique').fontSize(9).text('Sin registros en este periodo.', x0, y);
-      y += 20;
-      return;
-    }
-
-    // Cabecera de tabla
-    doc.rect(x0, y, anchoPagina, 18).fill('#162675');
-    let cx = x0 + 6;
-    columnas.forEach(col => {
-      doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(7.5)
-        .text(col.etiqueta, cx, y + 5, { width: col.ancho - 12, align: col.align || 'left', lineBreak: false });
-      cx += col.ancho;
-    });
-    y += 18;
-
-    // Filas
-    filas.forEach((fila, idx) => {
-      saltoSiNecesario(18);
-      if (idx % 2 === 1) doc.rect(x0, y, anchoPagina, 17).fill('#f8faff');
-      doc.moveTo(x0, y + 17).lineTo(x0 + anchoPagina, y + 17).strokeColor('#e2e8f0').lineWidth(0.5).stroke();
-
-      let fx = x0 + 6;
-      columnas.forEach(col => {
-        const raw = fila[col.campo];
-        const texto = col.moneda ? mxn(raw) : String(raw ?? '');
-        doc.fillColor('#1e293b').font('Helvetica').fontSize(8)
-          .text(texto, fx, y + 4.5, { width: col.ancho - 12, align: col.align || 'left', ellipsis: true, lineBreak: false });
-        fx += col.ancho;
-      });
-      y += 17;
-    });
-
-    // Fila de total opcional
-    if (filaTotal) {
-      saltoSiNecesario(20);
-      doc.rect(x0, y, anchoPagina, 18).fill('#eef3fc');
-      let tx = x0 + 6;
-      columnas.forEach(col => {
-        const val = filaTotal[col.campo] ?? '';
-        doc.fillColor('#09123a').font('Helvetica-Bold').fontSize(8)
-          .text(val, tx, y + 5, { width: col.ancho - 12, align: col.align || 'left', lineBreak: false });
-        tx += col.ancho;
-      });
-      y += 18;
-    }
-
-    y += 14;
-  };
-
-  const sumarCampo = (arr, campo) => mxn(arr.reduce((s, r) => s + Math.round(Number(r[campo] || 0) * 100), 0) / 100);
-
-  dibujarTabla(
-    'Ingresos por miembro',
-    [
-      { etiqueta: 'MIEMBRO', campo: 'miembro', ancho: anchoPagina * 0.72 },
-      { etiqueta: 'TOTAL', campo: 'total', ancho: anchoPagina * 0.28, align: 'right', moneda: true }
-    ],
-    datos.porMiembro,
-    { miembro: 'Total', total: sumarCampo(datos.porMiembro, 'total') }
-  );
-
-  dibujarTabla(
-    'Ingresos por concepto',
-    [
-      { etiqueta: 'CONCEPTO', campo: 'concepto', ancho: anchoPagina * 0.72 },
-      { etiqueta: 'TOTAL', campo: 'total', ancho: anchoPagina * 0.28, align: 'right', moneda: true }
-    ],
-    datos.porConcepto,
-    { concepto: 'Total', total: sumarCampo(datos.porConcepto, 'total') }
-  );
-
-  dibujarTabla(
-    'Ingresos por método de pago',
-    [
-      { etiqueta: 'MÉTODO DE PAGO', campo: 'metodo', ancho: anchoPagina * 0.72 },
-      { etiqueta: 'TOTAL', campo: 'total', ancho: anchoPagina * 0.28, align: 'right', moneda: true }
-    ],
-    datos.porMetodo,
-    { metodo: 'Total', total: sumarCampo(datos.porMetodo, 'total') }
-  );
-
-  dibujarTabla(
-    'Detalle de movimientos',
-    [
-      { etiqueta: 'FECHA', campo: 'fecha', ancho: 82 },
-      { etiqueta: 'TIPO', campo: 'tipo', ancho: 52 },
-      { etiqueta: 'MIEMBRO', campo: 'miembro', ancho: 112 },
-      { etiqueta: 'CONCEPTO', campo: 'concepto', ancho: 122 },
-      { etiqueta: 'MÉTODO / CAT.', campo: 'detalleTipo', ancho: 84 },
-      { etiqueta: 'MONTO', campo: 'monto', ancho: anchoPagina - 452, align: 'right', moneda: true }
-    ],
-    datos.movimientos.map(m => ({
-      ...m,
-      detalleTipo: m.tipo === 'INGRESO' ? m.metodo : m.categoria
-    }))
-  );
-
-  // Firmas
-  saltoSiNecesario(60);
-  y += 22;
-  const wFirma = (anchoPagina - 60) / 2;
-  doc.moveTo(x0, y).lineTo(x0 + wFirma, y).strokeColor('#334155').lineWidth(0.8).stroke();
-  doc.moveTo(x0 + wFirma + 60, y).lineTo(x0 + anchoPagina, y).stroke();
-  doc.fillColor('#334155').font('Helvetica').fontSize(8.5)
-    .text(`Elaboró: ${req.user.nombre}`, x0, y + 5, { width: wFirma, align: 'center' })
-    .text('Revisó / Vo. Bo.', x0 + wFirma + 60, y + 5, { width: wFirma, align: 'center' });
+  fila(['Fecha', 'Tipo', 'Concepto', 'Monto'], true);
+  doc.moveTo(50, y - 4).lineTo(562, y - 4).lineWidth(0.5).stroke();
+  datos.movimientos.forEach(m => fila([
+    fmtFecha(m.fecha),
+    m.tipo === 'INGRESO' ? 'Ingreso' : 'Egreso',
+    m.tipo === 'INGRESO' ? `${m.miembro} - ${m.concepto}` : m.concepto,
+    mxn(m.monto)
+  ]));
+  if (!datos.movimientos.length) doc.font('Helvetica').text('Sin movimientos en este periodo.', 50, y);
 
   doc.end();
 }));
