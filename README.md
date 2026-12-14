@@ -20,7 +20,16 @@ egresos y cortes de caja de una asociación. Incluye portal de solo lectura para
 1. Requisitos: Node.js 20 o superior y PostgreSQL.
 2. Instale dependencias: `npm install`
 3. Cree una base de datos vacía: `createdb proyecto_integrador`
-4. Copie `.env.example` como `.env` y complete los datos de conexión.
+4. Cree un archivo `.env` en la raíz del proyecto con estas variables (con los datos de su PostgreSQL):
+   ```
+   PORT=3000
+   DB_HOST=localhost
+   DB_PORT=5432
+   DB_USER=postgres
+   DB_PASSWORD=su_contraseña
+   DB_NAME=proyecto_integrador
+   SESSION_SECRET=una_cadena_larga_y_aleatoria
+   ```
 5. Cargue el esquema y los datos de prueba:
    `psql -U postgres -d proyecto_integrador -f bd_proyecto_integrador.sql`
    (**borra y recrea las tablas**; no lo use sobre datos reales).
@@ -40,19 +49,18 @@ Para crear un administrador propio (sin datos de prueba): `node crear_admin.js c
 ```
 server.js  db.js  crear_admin.js  package.json
 bd_proyecto_integrador.sql      -> DDL + datos semilla
-pruebas_verificacion.sql        -> consultas de evidencia (cuadre, parcialidades)
-pruebas_seguridad.sh            -> pruebas de la API (acceso cruzado, roles, abonos)
 public/html  public/css  public/js
 ```
 
 ## Pruebas
-Ver la **Matriz de Pruebas de Seguridad y Cuadre Financiero**. Resumen:
-```
-psql -U postgres -d proyecto_integrador -f pruebas_verificacion.sql
-npm start            # en otra terminal
-bash pruebas_seguridad.sh | tee evidencia_api.txt
-```
-Resultado esperado con los datos semilla: recaudado $1,000.00, gastado $450.00, fondo disponible $550.00.
+Ver la **Matriz de Pruebas de Seguridad y Cuadre Financiero** (documento aparte). Con los datos semilla, los resultados esperados son:
+
+| Concepto | Valor |
+|---|---|
+| Total recaudado | $1,000.00 |
+| Total gastado | $450.00 |
+| Fondo disponible | $550.00 |
+| Corte 01/12/2026 al 31/12/2026 | saldo inicial $450.00, ingresos $350.00, egresos $250.00, saldo final $550.00 |
 
 ## Despliegue (ejemplo con Render)
 1. Suba el repositorio a GitHub.
